@@ -62,11 +62,8 @@
 
   <section class="container teaser">
     <figure>
-      <video src="static/videos/teaser.mp4" autoplay loop muted playsinline preload="auto" aria-label="SwarmStream trailer: a team of three drones performing formation tracking, waypoints, and landing in the warehouse"></video>
-      <figcaption>
-        A team of three drones on formation tracking, waypoints, and landing in a MuJoCo warehouse, each acting only
-        on its own camera detections, and learning from each transition once, as it arrives.
-      </figcaption>
+      <video src="static/videos/swarmstream_story.mp4" autoplay loop muted playsinline preload="auto" aria-label="SwarmStream video: the method, flights on formation tracking, waypoints, and landing, then learning curves, robustness, and update times"></video>
+      <figcaption>The method, the three tasks, and the results in one minute. All flights are in simulation.</figcaption>
     </figure>
   </section>
 
@@ -90,7 +87,7 @@
   </section>
 
   <section class="container">
-    <h2 class="center">Three tasks, four learners</h2>
+    <h2 class="center">StreamAC vs PPO in multi-agent setting</h2>
     <p class="narrow-text center muted">Each panel compares iStream-AC, cStream-AC, IPPO and MAPPO on the same task, with three drones.</p>
     <div class="grid three">
       <figure>
@@ -108,13 +105,35 @@
     </div>
   </section>
 
-  <section class="container narrow">
-    <h2>Highlights</h2>
-    <div class="stats">
-      <div class="stat"><span class="num">340</span><span class="lbl">return after only 100k steps for iStream-AC at every team size, vs &lt; 150 for IPPO and MAPPO with N ≥ 2</span></div>
-      <div class="stat"><span class="num">441.8</span><span class="lbl">final return with 5 drones, vs 409.2 for IPPO and 349.9 for MAPPO</span></div>
-      <div class="stat"><span class="num">&lt; 2.6 ms</span><span class="lbl">worst-case update on a CPU, where PPO's batch updates spike to 45 ms of the 50 ms control period</span></div>
+  <section class="container">
+    <h2 class="center">How Stream AC works</h2>
+    <div class="narrow-text">
+      <p>
+        Each drone observes, acts, and receives the team reward. The critic turns that one transition into a TD error
+        \(\delta\), the actor and critic take one step, and the transition is discarded. iStream-AC gives every drone its
+        own critic. cStream-AC trains one critic on the inputs of all drones.
+      </p>
     </div>
+    <figure class="figure clip">
+      <video src="static/videos/method.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Diagram of the learning loop. Stream AC with one drone splits into iStream-AC, with one actor and one critic per drone, then the critics merge into the team critic of cStream-AC."></video>
+      <figcaption>One learning loop per transition, for Stream AC, iStream-AC, and cStream-AC.</figcaption>
+    </figure>
+    <h3 class="center">Eligibility traces</h3>
+    <div class="narrow-text">
+      <p>
+        A reward often follows from actions taken several steps earlier. With no replay buffer to look back into, each
+        network keeps a trace \(z\), a decaying sum of its past gradients, and every TD error updates the weights along it:
+      </p>
+      <div class="eq">\[ z \leftarrow \gamma\lambda\, z + \nabla, \qquad \theta \leftarrow \theta + \alpha\,\delta\, z \]</div>
+      <p>
+        With \(\gamma = 0.99\) and \(\lambda = 0.8\), a gradient keeps 79% of its weight at each step. ObGD shrinks the step
+        size \(\alpha\) when an update would overshoot. The trace is cleared at the end of each episode.
+      </p>
+    </div>
+    <figure class="figure clip">
+      <video src="static/videos/traces.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Bars show the weight of each past gradient in the trace, 1 for the current step and 0.79 times less for each step back. A TD error passes over all bars and updates them together."></video>
+      <figcaption>The weight of each past gradient in the trace. Every TD error updates all of them at once.</figcaption>
+    </figure>
   </section>
 
   <section class="container">
@@ -127,9 +146,9 @@
         \([\text{visible}, c_x, c_y, w, h]\), so the policy learns control, not perception.
       </p>
     </div>
-    <figure class="figure">
-      <img src="static/images/figures/setup_combined.png" alt="(a) Warehouse with three drones tracking a robot. (b) Close-up of the team. (c–e) Onboard views of each drone with the detection box. (f) The leader's view with noise, the true box dotted. (g) The leader's view with dropout: no detection." loading="lazy">
-      <figcaption>The warehouse with \(N = 3\) drones (a, b) and each drone's onboard view with its detection of the target (c–e). Detections can be corrupted by noise (f) or dropped (g).</figcaption>
+    <figure class="figure clip">
+      <video src="static/videos/build.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Isometric view of the warehouse being built: floor, walls, pallet racks, stock, the arena line, the robot, then three drones, which start tracking the robot."></video>
+      <figcaption>The MuJoCo warehouse, built up part by part. The roof and the right wall are left out of the view.</figcaption>
     </figure>
     <div class="narrow-text">
       <p>Each drone \(i\) receives a reward \(r_i\), and the team the shared reward \(R\):</p>
@@ -144,43 +163,12 @@
         and ends the episode.
       </p>
     </div>
+    <figure class="figure clip spaced">
+      <video src="static/videos/cameras.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Five drones track the robot. Three insets show onboard views with a correct detection, a missed detection, and a box with an error."></video>
+      <figcaption>What the drones see: a correct detection, a missed one, and a box with an error.</figcaption>
+    </figure>
   </section>
 
-  <section class="container">
-    <h2 class="center">Method</h2>
-    <figure class="figure">
-      <img src="static/images/figures/algos.png" alt="iStream-AC: each drone has its own actor and its own critic on its own input. cStream-AC: each drone has its own actor, and one critic sees the joint input of all drones." loading="lazy">
-      <figcaption>Each drone has its own actor; the variants differ only in the critic: one per drone (a) or one on the joint state \(s\) (b).</figcaption>
-    </figure>
-    <div class="narrow-text">
-      <p>
-        Both variants share the same actors and optimizer. Each drone's input \(x_i\) stacks its last 4 observations
-        and its previous action. Actors are Gaussian MLPs with two hidden layers of 128 units and sparse LeCun-uniform
-        initialization, trained with the Stream AC(λ) defaults, without tuning. They differ only in the TD error used
-        to update the critic:
-      </p>
-      <div class="eq">\[
-        \underbrace{\delta_i = \tilde R_t + \gamma V_i(x_i') - V_i(x_i)}_{\text{iStream-AC}}, \qquad
-        \underbrace{\delta = \tilde R_t + \gamma V(s') - V(s)}_{\text{cStream-AC}}
-      \]</div>
-      <div class="cards two">
-        <div class="card">
-          <h3>iStream-AC</h3>
-          <p>Fully decentralized. Each drone treats its teammates as part of the environment and learns its own critic
-            \(V_i(x_i)\), so training needs only the drone's own observations and the team reward.</p>
-        </div>
-        <div class="card">
-          <h3>cStream-AC</h3>
-          <p>Centralized training, decentralized execution. A single critic \(V(s)\) takes the joint state
-            \(s = [x_1, \dots, x_N]\) and computes one team TD error. Actors still use only their own inputs.</p>
-        </div>
-      </div>
-    </div>
-    <figure class="figure spaced">
-      <img src="static/images/figures/rl_schematic.png" alt="(a) Factory escort with three drones following a mobile robot, with the leader's onboard view. (b) Top-view task geometry: formation slots, camera fields of view, and the 1.5 m standoff. (c) The streaming learning loop of each drone: observation and team reward feed a critic and actor, updated by one ObGD step per transition with no replay buffer." loading="lazy">
-      <figcaption>The task (a), its geometry (b), and the streaming learning loop each drone runs (c): every transition drives one ObGD step on the actor and critic, with no replay buffer.</figcaption>
-    </figure>
-  </section>
 
   <section class="container">
     <h2 class="center">Rollouts</h2>
@@ -240,10 +228,6 @@
         out-of-bounds events occur in at most 0.2% of episodes.
       </p>
     </div>
-    <figure class="figure spaced">
-      <img src="static/images/figures/rl_aggregate.png" alt="Aggregate normalized return per method: median, interquartile mean, mean, and optimality gap. iStream-AC and cStream-AC score highest and have the smallest optimality gap; MAPPO has the widest interval." loading="lazy">
-      <figcaption>Aggregate normalized return: median, interquartile mean (IQM), mean, and optimality gap.</figcaption>
-    </figure>
   </section>
 
   <section class="container">
@@ -255,23 +239,19 @@
         \(\sigma\) Gaussian noise is added to the box.
       </p>
     </div>
-    <div class="grid three onboard">
-      <figure>
-        <img src="static/images/onboard_clean.png" alt="Onboard view with a clean detection box around the target." loading="lazy">
-        <figcaption>Clean</figcaption>
+    <div class="grid two clips">
+      <figure class="clip">
+        <video src="static/videos/curriculum.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Three onboard views with the true box and the box given to the policy, while the error level rises to 0.3 during training."></video>
+        <figcaption><strong>Training.</strong> The curriculum raises both errors to 0.3.</figcaption>
       </figure>
-      <figure>
-        <img src="static/images/onboard_noise.png" alt="Onboard view with a noisy detection box shifted from the true one." loading="lazy">
-        <figcaption>Noise σ = 0.3</figcaption>
-      </figure>
-      <figure>
-        <img src="static/images/onboard_dropout.png" alt="Onboard view with no detection." loading="lazy">
-        <figcaption>Dropout</figcaption>
+      <figure class="clip">
+        <video src="static/videos/crashes.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Two flights side by side with the same detection errors. The team trained on clean detections crashes repeatedly, the team trained with the curriculum does not."></video>
+        <figcaption><strong>Same errors, two policies.</strong> 10% missed detections, box noise 0.1.</figcaption>
       </figure>
     </div>
-    <figure class="figure spaced">
-      <img src="static/images/figures/robustness_curves.png" alt="Normalized return against dropout, noise, and both, for policies trained clean (top) and with a curriculum (bottom). Clean policies collapse quickly; curriculum policies degrade gracefully." loading="lazy">
-      <figcaption>Normalized return under dropout only (a), noise only (b), and both (c), for clean (top) and curriculum (bottom) training. The shaded band is the curriculum range.</figcaption>
+    <figure class="figure clip spaced">
+      <video src="static/videos/sweep.mp4" autoplay loop muted playsinline preload="metadata" aria-label="A flight whose detection errors rise from 0 to 0.5, next to the return of all methods at each level. The range up to 0.3 is marked as the training range, the rest as never trained on."></video>
+      <figcaption><strong>Testing.</strong> Errors rise to 0.5, past the 0.3 seen in training. Curves: normalized return, mean over 3 seeds.</figcaption>
     </figure>
     <div class="narrow-text">
       <p>
@@ -292,9 +272,9 @@
 
   <section class="container">
     <h2 class="center">Continual learning</h2>
-    <figure class="figure spaced">
-      <img src="static/images/figures/continual_sequence.png" alt="Normalized evaluation return over a sequence of four tasks: tracking, waypoint, landing, and tracking again. Stream AC adapts quickly to waypoint and relearns tracking within 50k steps." loading="lazy">
-      <figcaption>Normalized evaluation return over the task sequence, 500k team steps per task (mean over 3 seeds, std shaded). Vertical lines mark task switches.</figcaption>
+    <figure class="figure clip spaced">
+      <video src="static/videos/sequence.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Flights of the four tasks above the normalized return of all methods, drawn as training moves through tracking, waypoint, landing, and tracking again."></video>
+      <figcaption>Normalized evaluation return over the task sequence, mean over 3 seeds.</figcaption>
     </figure>
     <div class="narrow-text">
       <p>
@@ -311,17 +291,18 @@
     </figure>
   </section>
 
-  <section class="container narrow">
-    <h2>Compute</h2>
-    <p>
-      Measured on a Ryzen 7 3700X CPU, since onboard drone computers typically lack a GPU. Both learners use similar
-      memory (≈ 0.8–1.1 MiB), but Stream AC needs no buffer. PPO is faster on average (0.43 vs 1.5 ms per step),
-      yet its batch updates spike to 45 ms, 90% of the 50 ms control period, while Stream AC stays below 2.6 ms.
-    </p>
+  <section class="container">
+    <h2 class="center">Compute</h2>
+    <figure class="figure clip">
+      <video src="static/videos/compute.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Bar chart of update time per step on a CPU. Mean: Stream AC 1.5 ms, PPO 0.43 ms. Worst case: Stream AC under 2.6 ms, PPO 45 ms, close to the 50 ms control period."></video>
+      <figcaption>PPO is faster on average, but its batch updates take up to 45 ms of the 50 ms control period.</figcaption>
+    </figure>
+    <div class="narrow-text">
     <p class="muted">
       Limitations: evaluation is in simulation with ground-truth detections, iStream-AC fails on landing, and
       forgetting across tasks remains. Future work will address these on real drones with an onboard detector.
     </p>
+    </div>
   </section>
 
 </main>

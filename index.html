@@ -62,8 +62,8 @@
 
   <section class="container teaser">
     <figure>
-      <video src="static/videos/swarmstream_story.mp4" autoplay loop muted playsinline preload="auto" aria-label="SwarmStream video: the method, flights on formation tracking, waypoints, and landing, then learning curves, robustness, and update times"></video>
-      <figcaption>The method, the three tasks, and the results in one minute. All flights are in simulation.</figcaption>
+      <video src="static/videos/swarmstream.mp4" autoplay loop muted playsinline preload="auto" aria-label="SwarmStream video: flights on formation tracking, waypoints, and landing, then learning curves, robustness, and update times"></video>
+      <figcaption>The three tasks and the results in a minute and a half. All flights are in simulation.</figcaption>
     </figure>
   </section>
 
@@ -115,24 +115,8 @@
       </p>
     </div>
     <figure class="figure clip">
-      <video src="static/videos/method.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Diagram of the learning loop. Stream AC with one drone splits into iStream-AC, with one actor and one critic per drone, then the critics merge into the team critic of cStream-AC."></video>
+      <video src="static/videos/method.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Three diagrams of the learning loop, one after another: Stream AC with one drone, iStream-AC with one actor and one critic per drone, and cStream-AC with one actor per drone and one team critic. The arrows appear step by step."></video>
       <figcaption>One learning loop per transition, for Stream AC, iStream-AC, and cStream-AC.</figcaption>
-    </figure>
-    <h3 class="center">Eligibility traces</h3>
-    <div class="narrow-text">
-      <p>
-        A reward often follows from actions taken several steps earlier. With no replay buffer to look back into, each
-        network keeps a trace \(z\), a decaying sum of its past gradients, and every TD error updates the weights along it:
-      </p>
-      <div class="eq">\[ z \leftarrow \gamma\lambda\, z + \nabla, \qquad \theta \leftarrow \theta + \alpha\,\delta\, z \]</div>
-      <p>
-        With \(\gamma = 0.99\) and \(\lambda = 0.8\), a gradient keeps 79% of its weight at each step. ObGD shrinks the step
-        size \(\alpha\) when an update would overshoot. The trace is cleared at the end of each episode.
-      </p>
-    </div>
-    <figure class="figure clip">
-      <video src="static/videos/traces.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Bars show the weight of each past gradient in the trace, 1 for the current step and 0.79 times less for each step back. A TD error passes over all bars and updates them together."></video>
-      <figcaption>The weight of each past gradient in the trace. Every TD error updates all of them at once.</figcaption>
     </figure>
   </section>
 
@@ -165,7 +149,7 @@
     </div>
     <figure class="figure clip spaced">
       <video src="static/videos/cameras.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Five drones track the robot. Three insets show onboard views with a correct detection, a missed detection, and a box with an error."></video>
-      <figcaption>What the drones see: a correct detection, a missed one, and a box with an error.</figcaption>
+      <figcaption>Examples from the drone formation environment, each drone's perspective (clean, missed detection, and error).</figcaption>
     </figure>
   </section>
 
@@ -238,16 +222,6 @@
         drone's detection at every step: with dropout probability \(p\) it is replaced by zeros, and with noise level
         \(\sigma\) Gaussian noise is added to the box.
       </p>
-    </div>
-    <div class="grid two clips">
-      <figure class="clip">
-        <video src="static/videos/curriculum.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Three onboard views with the true box and the box given to the policy, while the error level rises to 0.3 during training."></video>
-        <figcaption><strong>Training.</strong> The curriculum raises both errors to 0.3.</figcaption>
-      </figure>
-      <figure class="clip">
-        <video src="static/videos/crashes.mp4" autoplay loop muted playsinline preload="metadata" aria-label="Two flights side by side with the same detection errors. The team trained on clean detections crashes repeatedly, the team trained with the curriculum does not."></video>
-        <figcaption><strong>Same errors, two policies.</strong> 10% missed detections, box noise 0.1.</figcaption>
-      </figure>
     </div>
     <figure class="figure clip spaced">
       <video src="static/videos/sweep.mp4" autoplay loop muted playsinline preload="metadata" aria-label="A flight whose detection errors rise from 0 to 0.5, next to the return of all methods at each level. The range up to 0.3 is marked as the training range, the rest as never trained on."></video>
